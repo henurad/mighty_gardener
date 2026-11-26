@@ -60,10 +60,13 @@ if(GPIOD_FOUND)
     )
 endif()
 
-if(GPIOD_FOUND)
-    add_executable(MightyGardener main.cpp)
-    target_link_libraries(MightyGardener PRIVATE MightyGardenerLib)
-else()
-    message(STATUS
-        "GPIO libraries not found; skipping MightyGardener hardware executable")
-endif()
+#if(GPIOD_FOUND AND PIGPIO_LIB AND PIGPIO_INCLUDE_DIR)
+	#add_executable(MightyGardener main.cpp)
+	#target_link_libraries(MightyGardener PRIVATE MightyGardenerLib)
+
+    add_executable(test test.cpp)
+    target_link_libraries(test PRIVATE MightyGardenerLib)
+    #else()
+    #message(STATUS
+    #    "GPIO libraries not found; skipping MightyGardener hardware executable")
+    #endif()
