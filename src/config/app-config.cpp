@@ -11,7 +11,7 @@
 namespace {
 
 std::vector<std::string> DefaultConfigCandidates() {
-  return {"AppConfig.yaml", "./AppConfig.yaml", "../AppConfig.yaml",
+  return {"/usr/local/mighty_gardener/AppConfig.yaml", "AppConfig.yaml", "./AppConfig.yaml", "../AppConfig.yaml",
           "../../AppConfig.yaml", "../src/AppConfig.yaml"};
 }
 

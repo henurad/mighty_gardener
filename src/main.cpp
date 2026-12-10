@@ -4,6 +4,7 @@
 #include <string>
 #include <thread>
 
+#include "communication/gsm-serial-port.h"
 #include "communication/serial-port.h"
 #include "communication/sms-manager.h"
 #include "config/app-config.h"
@@ -15,20 +16,9 @@
 
 namespace {
 
-SmsManager* g_sms_manager = nullptr;
+SmsManager* sms_manager = nullptr;
 SoilMoistureSensor* g_soil_sensor = nullptr;
 LightSensor* g_light_sensor = nullptr;
-
-class GsmSerialPort : public SerialPort {
- public:
-  void OnReceived(const char* data, size_t size) override {
-    const std::string str(data, size);
-    std::printf("%s", str.c_str());
-    if (g_sms_manager != nullptr) {
-      g_sms_manager->ParseData(str);
-    }
-  }
-};
 
 class SoilSerialPort : public SerialPort {
  public:
@@ -50,23 +40,23 @@ class LightSerialPort : public SerialPort {
 
 void DoAction(const std::string& phone_number, const std::string& msg) {
   if (msg == "callme") {
-    g_sms_manager->Call(phone_number);
+    sms_manager->Call(phone_number);
   } else if (msg == "ping") {
-    g_sms_manager->SendReply("pong", phone_number);
+    sms_manager->SendReply("pong", phone_number);
   } else if (msg == "rstgsm") {
-    g_sms_manager->ResetGsm();
+    sms_manager->ResetGsm();
   } else if (msg == "v1 on") {
-    g_sms_manager->SendReply("valve1 opened", phone_number);
+    sms_manager->SendReply("valve1 opened", phone_number);
   } else if (msg == "v1 off") {
-    g_sms_manager->SendReply("valve1 closed", phone_number);
+    sms_manager->SendReply("valve1 closed", phone_number);
   } else if (msg == "v2 on") {
-    g_sms_manager->SendReply("valve2 opened", phone_number);
+    sms_manager->SendReply("valve2 opened", phone_number);
   } else if (msg == "v2 off") {
-    g_sms_manager->SendReply("valve2 closed", phone_number);
+    sms_manager->SendReply("valve2 closed", phone_number);
   } else if (msg == "status") {
     // TODO: report system status.
   } else if (msg == "reboot") {
-    g_sms_manager->SendReply("Rebooting system...", phone_number);
+    sms_manager->SendReply("Rebooting system...", phone_number);
     std::this_thread::sleep_for(std::chrono::seconds(1));
     std::system("sudo reboot");
   } else if (msg == "help") {
@@ -80,9 +70,9 @@ void DoAction(const std::string& phone_number, const std::string& msg) {
         "status - Get system status\n"
         "reboot - Reboot the system\n"
         "help - Show this help message";
-    g_sms_manager->SendReply(help_message, phone_number);
+    sms_manager->SendReply(help_message, phone_number);
   } else {
-    g_sms_manager->SendReply("Unknown command: " + msg, phone_number);
+    sms_manager->SendReply("Unknown command: " + msg, phone_number);
   }
 }
 
@@ -91,16 +81,16 @@ void DoAction(const std::string& phone_number, const std::string& msg) {
 int main() {
   const AppConfig config = LoadAppConfig();
 
-  GsmSerialPort serial_port;
+  SmsManager sms_manager_instance;
+  sms_manager = &sms_manager_instance;
+  GsmSerialPort serial_port(sms_manager);
   if (!serial_port.Open(config.serial_port.c_str(), config.baud_rate)) {
     return 1;
   }
 
-  SmsManager sms_manager;
-  g_sms_manager = &sms_manager;
-  sms_manager.Setup(&serial_port);
-  sms_manager.SetAction(DoAction);
-  sms_manager.RunStartupSync();
+  sms_manager->Setup(&serial_port);
+  sms_manager->SetAction(DoAction);
+  sms_manager->RunStartupSync();
 
   Relay sun_light_relay(config.sun_light_relay_gpio, true);
   Relay heater_relay(config.heater_relay_gpio, true);
@@ -170,6 +160,6 @@ int main() {
   g_light_sensor = nullptr;
   relay_scheduler.Join();
 
-  g_sms_manager = nullptr;
+  sms_manager = nullptr;
   return 0;
 }

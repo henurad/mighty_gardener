@@ -26,6 +26,7 @@ target_sources(MightyGardenerLib
         hardware/relay.cpp
         hardware/gpio-line.cpp
         communication/serial-port.cpp
+        communication/gsm-serial-port.cpp
         communication/sms-utils.cpp
         communication/sms-manager.cpp
         control/relay-scheduler.cpp
@@ -43,6 +44,7 @@ target_sources(MightyGardenerLib
         hardware/soil-moisture-sensor.h
         hardware/light-sensor.h
         communication/serial-port.h
+        communication/gsm-serial-port.h
         communication/sms-utils.h
         communication/sms-manager.h
         communication/time-consts.h
