@@ -84,9 +84,9 @@ int main() {
   SmsManager sms_manager_instance;
   sms_manager = &sms_manager_instance;
   GsmSerialPort serial_port(sms_manager);
-  if (!serial_port.Open(config.serial_port.c_str(), config.baud_rate)) {
-    return 1;
-  }
+
+  int failed = !serial_port.Open(config.serial_port.c_str(), config.baud_rate);
+  if (failed) return 1;
 
   sms_manager->Setup(&serial_port);
   sms_manager->SetAction(DoAction);
@@ -100,9 +100,8 @@ int main() {
   relay_scheduler.Start();
 
   Dht11Sensor dht(config.dht_gpio);
-  if (!dht.Initialize()) {
-    return 1;
-  }
+  failed = !dht.Initialize();
+  if(failed) return 2;
 
   dht.StartMonitoring(5);
 
@@ -110,55 +109,50 @@ int main() {
   SoilMoistureSensor soil_sensor(&soil_serial_port,
                                  config.soil_moisture_raw_dry,
                                  config.soil_moisture_raw_wet);
-  bool soil_enabled = false;
-  if (!config.soil_moisture_serial_port.empty()) {
+  failed = config.soil_moisture_serial_port.empty();
+  if(failed) {
+    g_soil_sensor = nullptr;
+  } else {
     g_soil_sensor = &soil_sensor;
     if (soil_serial_port.Open(config.soil_moisture_serial_port.c_str(),
                               config.soil_moisture_baud_rate)) {
       soil_sensor.StartMonitoring(5);
-      soil_enabled = true;
-    } else {
-      g_soil_sensor = nullptr;
-    }
+    } 
   }
 
   LightSerialPort light_serial_port;
   LightSensor light_sensor(&light_serial_port, config.light_raw_dark,
                            config.light_raw_bright);
-  bool light_enabled = false;
-  if (!config.light_serial_port.empty()) {
+  failed = config.light_serial_port.empty();
+  if(failed) {
+    g_light_sensor = nullptr;
+  } else {
     g_light_sensor = &light_sensor;
     if (light_serial_port.Open(config.light_serial_port.c_str(),
                                config.light_baud_rate)) {
       light_sensor.StartMonitoring(5);
-      light_enabled = true;
-    } else {
-      g_light_sensor = nullptr;
     }
   }
 
-  while (serial_port.IsOpen()) {
-    std::this_thread::sleep_for(std::chrono::seconds(1));
-  }
 
-  dht.StopMonitoring();
-  dht.Join();
-  dht.Shutdown();
-
-  if (soil_enabled) {
-    soil_sensor.StopMonitoring();
-    soil_sensor.Join();
+  if (g_soil_sensor) {
+    g_soil_sensor->StopMonitoring();
+    g_soil_sensor->Join();
     soil_serial_port.Close();
   }
   g_soil_sensor = nullptr;
 
-  if (light_enabled) {
+  if (g_light_sensor) {
     light_sensor.StopMonitoring();
     light_sensor.Join();
     light_serial_port.Close();
   }
   g_light_sensor = nullptr;
   relay_scheduler.Join();
+
+  dht.StopMonitoring();
+  dht.Join();
+  dht.Shutdown();
 
   sms_manager = nullptr;
   return 0;

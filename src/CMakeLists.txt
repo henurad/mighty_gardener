@@ -62,13 +62,23 @@ if(GPIOD_FOUND)
     )
 endif()
 
-#if(GPIOD_FOUND AND PIGPIO_LIB AND PIGPIO_INCLUDE_DIR)
-	#add_executable(MightyGardener main.cpp)
-	#target_link_libraries(MightyGardener PRIVATE MightyGardenerLib)
+add_executable(test test.cpp)
+target_link_libraries(test PRIVATE MightyGardenerLib)
 
-    add_executable(test test.cpp)
-    target_link_libraries(test PRIVATE MightyGardenerLib)
-    #else()
-    #message(STATUS
-    #    "GPIO libraries not found; skipping MightyGardener hardware executable")
-    #endif()
+add_executable(mighty_gardener main.cpp)
+target_link_libraries(mighty_gardener PRIVATE MightyGardenerLib)
+
+#include(FetchContent)
+#FetchContent_Declare(
+#	ftxui
+#	GIT_REPOSITORY https://github.com/ArthurSonzogni/FTXUI
+#	GIT_TAB V7.0.3
+#)
+#FetchContent_MakeAvailable(ftxui)
+
+
+
+
+
+
+
